@@ -1,0 +1,94 @@
+{% extends 'base.html' %}
+
+{% block title %}Удаление записи ДДС{% endblock %}
+
+{% block content %}
+
+<nav aria-label="breadcrumb" class="mb-3">
+  <ol class="breadcrumb">
+    <li class="breadcrumb-item">
+      <a href="{% url 'dds:transaction_list' %}" class="text-decoration-none">
+        <i class="bi bi-table me-1"></i>Записи ДДС
+      </a>
+    </li>
+    <li class="breadcrumb-item active text-danger">Удаление</li>
+  </ol>
+</nav>
+
+<div class="row justify-content-center">
+  <div class="col-lg-6">
+
+    <div class="card shadow-sm border-danger">
+      <div class="card-header bg-danger text-white py-3">
+        <h5 class="mb-0">
+          <i class="bi bi-trash-fill me-2"></i>Подтверждение удаления
+        </h5>
+      </div>
+      <div class="card-body p-4 text-center">
+
+        <div class="mb-4">
+          <i class="bi bi-exclamation-triangle-fill text-danger" style="font-size: 3.5rem;"></i>
+        </div>
+
+        <h5 class="mb-3">Вы уверены, что хотите удалить эту запись?</h5>
+
+        <!-- Данные удаляемой записи -->
+        <div class="table-responsive mb-4">
+          <table class="table table-bordered text-start">
+            <tr>
+              <th class="bg-light" style="width:40%">Дата</th>
+              <td>{{ transaction.date|date:"d.m.Y" }}</td>
+            </tr>
+            <tr>
+              <th class="bg-light">Статус</th>
+              <td>{{ transaction.status }}</td>
+            </tr>
+            <tr>
+              <th class="bg-light">Тип</th>
+              <td>{{ transaction.transaction_type }}</td>
+            </tr>
+            <tr>
+              <th class="bg-light">Категория</th>
+              <td>{{ transaction.category.name }}</td>
+            </tr>
+            <tr>
+              <th class="bg-light">Подкатегория</th>
+              <td>{{ transaction.subcategory.name }}</td>
+            </tr>
+            <tr>
+              <th class="bg-light">Сумма</th>
+              <td class="fw-bold">{{ transaction.amount|floatformat:2 }} ₽</td>
+            </tr>
+            {% if transaction.comment %}
+            <tr>
+              <th class="bg-light">Комментарий</th>
+              <td>{{ transaction.comment }}</td>
+            </tr>
+            {% endif %}
+          </table>
+        </div>
+
+        <p class="text-muted mb-4">
+          <i class="bi bi-info-circle me-1"></i>
+          Это действие необратимо. Запись будет удалена из базы данных навсегда.
+        </p>
+
+        <form method="post">
+          {% csrf_token %}
+          <div class="d-flex gap-3 justify-content-center">
+            <button type="submit" class="btn btn-danger px-5">
+              <i class="bi bi-trash-fill me-2"></i>Да, удалить
+            </button>
+            <a href="{% url 'dds:transaction_list' %}" class="btn btn-outline-secondary px-5">
+              <i class="bi bi-x-lg me-1"></i>Отмена
+            </a>
+          </div>
+        </form>
+
+      </div>
+    </div>
+
+  </div>
+</div>
+
+{% endblock %}

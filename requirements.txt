@@ -1,0 +1,4 @@
+Django==4.2.16
+django-filter==23.5
+crispy-bootstrap5==0.7
+django-crispy-forms==2.3

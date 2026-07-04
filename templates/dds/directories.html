@@ -1,0 +1,431 @@
+{% extends 'base.html' %}
+
+{% block title %}Управление справочниками{% endblock %}
+
+{% block content %}
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+  <div>
+    <h2 class="mb-1 fw-bold">
+      <i class="bi bi-journal-text text-primary me-2"></i>Управление справочниками
+    </h2>
+    <p class="text-muted mb-0">Добавление, редактирование и удаление элементов справочников</p>
+  </div>
+  <a href="{% url 'dds:transaction_list' %}" class="btn btn-outline-secondary">
+    <i class="bi bi-arrow-left me-1"></i>К записям
+  </a>
+</div>
+
+<!-- Описание зависимостей -->
+<div class="alert alert-info d-flex gap-2 align-items-start mb-4">
+  <i class="bi bi-diagram-3-fill fs-5 mt-1"></i>
+  <div>
+    <strong>Логика зависимостей:</strong>
+    <span class="text-muted">
+      Тип операции → Категория → Подкатегория.
+      Категория привязана к типу, подкатегория привязана к категории.
+    </span>
+  </div>
+</div>
+
+<div class="row g-4">
+
+  <!-- ═══════════════ СТАТУСЫ ═══════════════ -->
+  <div class="col-lg-6">
+    <div class="card shadow-sm h-100">
+      <div class="card-header bg-secondary text-white d-flex justify-content-between align-items-center">
+        <span><i class="bi bi-tag-fill me-2"></i>Статусы</span>
+        <span class="badge bg-white text-secondary">{{ statuses|length }}</span>
+      </div>
+      <div class="card-body">
+
+        <!-- Список статусов -->
+        <div class="mb-3" style="max-height: 250px; overflow-y: auto;">
+          {% for obj in statuses %}
+          <div class="directory-item">
+            <span class="item-name">
+              <i class="bi bi-circle-fill me-2" style="font-size:0.5rem; color:#6c757d;"></i>
+              {{ obj.name }}
+            </span>
+            <div class="d-flex gap-1">
+              <!-- Кнопка редактирования (открывает модал) -->
+              <button class="btn btn-outline-primary btn-sm btn-action"
+                      data-bs-toggle="modal"
+                      data-bs-target="#editModal"
+                      data-model="status"
+                      data-pk="{{ obj.pk }}"
+                      data-name="{{ obj.name }}"
+                      title="Редактировать">
+                <i class="bi bi-pencil"></i>
+              </button>
+              <!-- Кнопка удаления -->
+              <form method="post" class="d-inline" onsubmit="return confirm('Удалить статус «{{ obj.name }}»?')">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="delete">
+                <input type="hidden" name="model_type" value="status">
+                <input type="hidden" name="pk" value="{{ obj.pk }}">
+                <button type="submit" class="btn btn-outline-danger btn-sm btn-action" title="Удалить">
+                  <i class="bi bi-trash"></i>
+                </button>
+              </form>
+            </div>
+          </div>
+          {% empty %}
+          <p class="text-muted text-center fst-italic py-2">Нет статусов</p>
+          {% endfor %}
+        </div>
+
+        <!-- Форма добавления -->
+        <hr class="my-2">
+        <form method="post">
+          {% csrf_token %}
+          <input type="hidden" name="action" value="add">
+          <input type="hidden" name="model_type" value="status">
+          <div class="input-group">
+            {{ status_form.name }}
+            <button type="submit" class="btn btn-secondary">
+              <i class="bi bi-plus-lg"></i> Добавить
+            </button>
+          </div>
+        </form>
+
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════════ ТИПЫ ОПЕРАЦИЙ ═══════════════ -->
+  <div class="col-lg-6">
+    <div class="card shadow-sm h-100">
+      <div class="card-header bg-dark text-white d-flex justify-content-between align-items-center">
+        <span><i class="bi bi-arrow-left-right me-2"></i>Типы операций</span>
+        <span class="badge bg-white text-dark">{{ types|length }}</span>
+      </div>
+      <div class="card-body">
+
+        <div class="mb-3" style="max-height: 250px; overflow-y: auto;">
+          {% for obj in types %}
+          <div class="directory-item">
+            <span class="item-name">
+              <i class="bi bi-arrow-right-circle me-2 text-dark"></i>
+              {{ obj.name }}
+            </span>
+            <div class="d-flex gap-1">
+              <button class="btn btn-outline-primary btn-sm btn-action"
+                      data-bs-toggle="modal"
+                      data-bs-target="#editModal"
+                      data-model="type"
+                      data-pk="{{ obj.pk }}"
+                      data-name="{{ obj.name }}"
+                      title="Редактировать">
+                <i class="bi bi-pencil"></i>
+              </button>
+              <form method="post" class="d-inline" onsubmit="return confirm('Удалить тип «{{ obj.name }}»?')">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="delete">
+                <input type="hidden" name="model_type" value="type">
+                <input type="hidden" name="pk" value="{{ obj.pk }}">
+                <button type="submit" class="btn btn-outline-danger btn-sm btn-action" title="Удалить">
+                  <i class="bi bi-trash"></i>
+                </button>
+              </form>
+            </div>
+          </div>
+          {% empty %}
+          <p class="text-muted text-center fst-italic py-2">Нет типов</p>
+          {% endfor %}
+        </div>
+
+        <hr class="my-2">
+        <form method="post">
+          {% csrf_token %}
+          <input type="hidden" name="action" value="add">
+          <input type="hidden" name="model_type" value="type">
+          <div class="input-group">
+            {{ type_form.name }}
+            <button type="submit" class="btn btn-dark">
+              <i class="bi bi-plus-lg"></i> Добавить
+            </button>
+          </div>
+        </form>
+
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════════ КАТЕГОРИИ ═══════════════ -->
+  <div class="col-lg-6">
+    <div class="card shadow-sm h-100">
+      <div class="card-header bg-primary text-white d-flex justify-content-between align-items-center">
+        <span><i class="bi bi-folder-fill me-2"></i>Категории</span>
+        <span class="badge bg-white text-primary">{{ categories|length }}</span>
+      </div>
+      <div class="card-body">
+
+        <div class="mb-3" style="max-height: 300px; overflow-y: auto;">
+          {% for obj in categories %}
+          <div class="directory-item">
+            <div>
+              <div class="item-name">
+                <i class="bi bi-folder2 me-2 text-primary"></i>
+                {{ obj.name }}
+              </div>
+              <div class="item-meta">
+                <i class="bi bi-arrow-left-right me-1"></i>Тип: {{ obj.transaction_type.name }}
+              </div>
+            </div>
+            <div class="d-flex gap-1">
+              <button class="btn btn-outline-primary btn-sm btn-action"
+                      data-bs-toggle="modal"
+                      data-bs-target="#editCategoryModal"
+                      data-pk="{{ obj.pk }}"
+                      data-name="{{ obj.name }}"
+                      data-extra="{{ obj.transaction_type.pk }}"
+                      title="Редактировать">
+                <i class="bi bi-pencil"></i>
+              </button>
+              <form method="post" class="d-inline" onsubmit="return confirm('Удалить категорию «{{ obj.name }}»?')">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="delete">
+                <input type="hidden" name="model_type" value="category">
+                <input type="hidden" name="pk" value="{{ obj.pk }}">
+                <button type="submit" class="btn btn-outline-danger btn-sm btn-action" title="Удалить">
+                  <i class="bi bi-trash"></i>
+                </button>
+              </form>
+            </div>
+          </div>
+          {% empty %}
+          <p class="text-muted text-center fst-italic py-2">Нет категорий</p>
+          {% endfor %}
+        </div>
+
+        <hr class="my-2">
+        <form method="post">
+          {% csrf_token %}
+          <input type="hidden" name="action" value="add">
+          <input type="hidden" name="model_type" value="category">
+          <div class="row g-2">
+            <div class="col-7">{{ category_form.name }}</div>
+            <div class="col-5">{{ category_form.transaction_type }}</div>
+          </div>
+          <button type="submit" class="btn btn-primary btn-sm mt-2 w-100">
+            <i class="bi bi-plus-lg me-1"></i>Добавить категорию
+          </button>
+        </form>
+
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════════ ПОДКАТЕГОРИИ ═══════════════ -->
+  <div class="col-lg-6">
+    <div class="card shadow-sm h-100">
+      <div class="card-header bg-info text-white d-flex justify-content-between align-items-center">
+        <span><i class="bi bi-folder2-open me-2"></i>Подкатегории</span>
+        <span class="badge bg-white text-info">{{ subcategories|length }}</span>
+      </div>
+      <div class="card-body">
+
+        <div class="mb-3" style="max-height: 300px; overflow-y: auto;">
+          {% for obj in subcategories %}
+          <div class="directory-item">
+            <div>
+              <div class="item-name">
+                <i class="bi bi-folder2-open me-2 text-info"></i>
+                {{ obj.name }}
+              </div>
+              <div class="item-meta">
+                <i class="bi bi-folder me-1"></i>{{ obj.category.name }}
+                &nbsp;→&nbsp;
+                <i class="bi bi-arrow-left-right me-1"></i>{{ obj.category.transaction_type.name }}
+              </div>
+            </div>
+            <div class="d-flex gap-1">
+              <button class="btn btn-outline-primary btn-sm btn-action"
+                      data-bs-toggle="modal"
+                      data-bs-target="#editSubcategoryModal"
+                      data-pk="{{ obj.pk }}"
+                      data-name="{{ obj.name }}"
+                      data-extra="{{ obj.category.pk }}"
+                      title="Редактировать">
+                <i class="bi bi-pencil"></i>
+              </button>
+              <form method="post" class="d-inline" onsubmit="return confirm('Удалить подкатегорию «{{ obj.name }}»?')">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="delete">
+                <input type="hidden" name="model_type" value="subcategory">
+                <input type="hidden" name="pk" value="{{ obj.pk }}">
+                <button type="submit" class="btn btn-outline-danger btn-sm btn-action" title="Удалить">
+                  <i class="bi bi-trash"></i>
+                </button>
+              </form>
+            </div>
+          </div>
+          {% empty %}
+          <p class="text-muted text-center fst-italic py-2">Нет подкатегорий</p>
+          {% endfor %}
+        </div>
+
+        <hr class="my-2">
+        <form method="post">
+          {% csrf_token %}
+          <input type="hidden" name="action" value="add">
+          <input type="hidden" name="model_type" value="subcategory">
+          <div class="row g-2">
+            <div class="col-7">{{ subcategory_form.name }}</div>
+            <div class="col-5">{{ subcategory_form.category }}</div>
+          </div>
+          <button type="submit" class="btn btn-info text-white btn-sm mt-2 w-100">
+            <i class="bi bi-plus-lg me-1"></i>Добавить подкатегорию
+          </button>
+        </form>
+
+      </div>
+    </div>
+  </div>
+
+</div><!-- /row -->
+
+
+<!-- ═══════════════════════════════════════════════════
+     Модальные окна редактирования
+════════════════════════════════════════════════════ -->
+
+<!-- Модал для Статуса и Типа -->
+<div class="modal fade" id="editModal" tabindex="-1">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <form method="post">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="edit">
+        <input type="hidden" name="model_type" id="edit-model-type">
+        <input type="hidden" name="pk" id="edit-pk">
+        <div class="modal-header">
+          <h5 class="modal-title"><i class="bi bi-pencil-square me-2"></i>Редактирование</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body">
+          <label class="form-label fw-bold">Название</label>
+          <input type="text" name="name" id="edit-name" class="form-control" required>
+        </div>
+        <div class="modal-footer">
+          <button type="submit" class="btn btn-primary"><i class="bi bi-check me-1"></i>Сохранить</button>
+          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Отмена</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- Модал для Категории -->
+<div class="modal fade" id="editCategoryModal" tabindex="-1">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <form method="post">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="edit">
+        <input type="hidden" name="model_type" value="category">
+        <input type="hidden" name="pk" id="edit-cat-pk">
+        <div class="modal-header">
+          <h5 class="modal-title"><i class="bi bi-folder-fill me-2"></i>Редактировать категорию</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body">
+          <div class="mb-3">
+            <label class="form-label fw-bold">Название категории</label>
+            <input type="text" name="name" id="edit-cat-name" class="form-control" required>
+          </div>
+          <div class="mb-3">
+            <label class="form-label fw-bold">Тип операции</label>
+            <select name="extra_id" id="edit-cat-type" class="form-select">
+              {% for t in types %}
+              <option value="{{ t.pk }}">{{ t.name }}</option>
+              {% endfor %}
+            </select>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="submit" class="btn btn-primary"><i class="bi bi-check me-1"></i>Сохранить</button>
+          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Отмена</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- Модал для Подкатегории -->
+<div class="modal fade" id="editSubcategoryModal" tabindex="-1">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <form method="post">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="edit">
+        <input type="hidden" name="model_type" value="subcategory">
+        <input type="hidden" name="pk" id="edit-sub-pk">
+        <div class="modal-header">
+          <h5 class="modal-title"><i class="bi bi-folder2-open me-2"></i>Редактировать подкатегорию</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body">
+          <div class="mb-3">
+            <label class="form-label fw-bold">Название подкатегории</label>
+            <input type="text" name="name" id="edit-sub-name" class="form-control" required>
+          </div>
+          <div class="mb-3">
+            <label class="form-label fw-bold">Категория</label>
+            <select name="extra_id" id="edit-sub-cat" class="form-select">
+              {% for c in categories %}
+              <option value="{{ c.pk }}">{{ c.name }} ({{ c.transaction_type.name }})</option>
+              {% endfor %}
+            </select>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="submit" class="btn btn-primary"><i class="bi bi-check me-1"></i>Сохранить</button>
+          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Отмена</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+{% endblock %}
+
+
+{% block extra_js %}
+<script>
+// Заполнение модала для Статус/Тип
+const editModal = document.getElementById('editModal');
+editModal.addEventListener('show.bs.modal', function (event) {
+  const btn = event.relatedTarget;
+  document.getElementById('edit-model-type').value = btn.dataset.model;
+  document.getElementById('edit-pk').value          = btn.dataset.pk;
+  document.getElementById('edit-name').value        = btn.dataset.name;
+});
+
+// Заполнение модала для Категории
+const editCatModal = document.getElementById('editCategoryModal');
+editCatModal.addEventListener('show.bs.modal', function (event) {
+  const btn = event.relatedTarget;
+  document.getElementById('edit-cat-pk').value   = btn.dataset.pk;
+  document.getElementById('edit-cat-name').value = btn.dataset.name;
+  // Устанавливаем нужный тип в select
+  const sel = document.getElementById('edit-cat-type');
+  for (let opt of sel.options) {
+    opt.selected = (opt.value === btn.dataset.extra);
+  }
+});
+
+// Заполнение модала для Подкатегории
+const editSubModal = document.getElementById('editSubcategoryModal');
+editSubModal.addEventListener('show.bs.modal', function (event) {
+  const btn = event.relatedTarget;
+  document.getElementById('edit-sub-pk').value   = btn.dataset.pk;
+  document.getElementById('edit-sub-name').value = btn.dataset.name;
+  const sel = document.getElementById('edit-sub-cat');
+  for (let opt of sel.options) {
+    opt.selected = (opt.value === btn.dataset.extra);
+  }
+});
+</script>
+{% endblock %}
